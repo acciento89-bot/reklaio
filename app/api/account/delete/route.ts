@@ -43,12 +43,14 @@ export async function POST(request: Request) {
       return settingsError("Das aktuelle Passwort ist nicht korrekt.");
     }
 
-    if (account.stripe_subscription_id && ["active","trialing","past_due","unpaid","paused","incomplete"].includes(account.subscription_status ?? "")) {
+    if (account.stripe_subscription_id && ["active","trialing","past_due","unpaid","paused","incomplete","pending_confirmation"].includes(account.subscription_status ?? "")) {
       await client.query("ROLLBACK");
       return settingsError("Bitte kündige dein direkt über Reklaio abgeschlossenes Stripe-Abonnement zuerst über „Abo verwalten“. Store-Abonnements werden separat bei Apple oder Google verwaltet.");
     }
 
-    const documentResult = await client.query<{ storage_key: string }>(
+    const pendingCheckout=await client.query("SELECT 1 FROM billing_checkout_intents WHERE user_id=$1 AND contract_snapshot IS NOT NULL AND status IN ('created','redirected') LIMIT 1",[user.id]);
+    if(pendingCheckout.rowCount){await client.query("ROLLBACK");return settingsError("Eine neue Web-Bestellung ist noch offen. Bitte lass sie vor der Kontolöschung sicher abgleichen.");}
+        const documentResult = await client.query<{ storage_key: string }>(
       `SELECT d.storage_key FROM case_documents d JOIN cases c ON c.id=d.case_id WHERE c.user_id=$1`, [user.id]
     );
     storageKeys = documentResult.rows.map(item => item.storage_key);

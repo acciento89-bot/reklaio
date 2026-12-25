@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { canonicalMailbox } from "./single-mailbox";
 
 export type NoticeKind = "withdrawal" | "cancellation";
 export type NoticeLocale = "de" | "en";
@@ -12,7 +13,7 @@ const line = (max: number, min = 1) => z.string().trim().min(min).max(max).refin
 const base = z.object({
   requestKey: z.uuid(),
   name: line(120,2),
-  email: z.string().trim().toLowerCase().email().max(254),
+  email: z.string().trim().toLowerCase().email().max(254).refine(value=>canonicalMailbox(value)===value),
   identification: line(254,2),
   contractReference: line(240,3),
   locale: z.enum(["de","en"]),

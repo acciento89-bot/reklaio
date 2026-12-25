@@ -1,8 +1,8 @@
 import { legalAddressLines, legalOperator } from "@/lib/legal";
 
-export const AGB_VERSION = "2026-12-25-consumer-v1";
-export const PRIVACY_VERSION = "2026-12-25-consumer-v1";
-export const WITHDRAWAL_VERSION = "2026-12-25-consumer-v1";
+export const AGB_VERSION = "2026-12-25-consumer-v2";
+export const PRIVACY_VERSION = "2026-12-25-consumer-v2";
+export const WITHDRAWAL_VERSION = "2026-12-25-consumer-v2";
 
 export function getPaidContractSummary() {
   return {
@@ -10,7 +10,7 @@ export function getPaidContractSummary() {
     price: process.env.REKLAIO_PRO_PRICE_LABEL?.trim() || "Preis wird im Checkout angezeigt",
     interval: process.env.REKLAIO_PRO_INTERVAL_LABEL?.trim() || "monatlich, automatisch verlängernd",
     taxNotice: process.env.REKLAIO_TAX_LABEL?.trim() || "Der im Checkout angezeigte Gesamtpreis ist maßgeblich.",
-    cancellation: "Web-Abonnements sind zum Ende des laufenden Abrechnungszeitraums öffentlich unter https://reklaio.de/kuendigen oder über das Stripe-Kundenportal kündbar. Gesetzliche Kündigungsrechte bleiben unberührt. In der mobilen App abgeschlossene Abonnements werden im jeweiligen Apple- oder Google-Konto verwaltet.",
+    cancellation: "Neu abgeschlossene Web-Abonnements sind nach anfänglicher Monatslaufzeit unbefristet fortgesetzt und jederzeit mit höchstens einem Monat Frist kündbar, öffentlich unter https://reklaio.de/kuendigen oder über das Stripe-Kundenportal. Bestehende Verträge bleiben unverändert. Gesetzliche Kündigungsrechte bleiben unberührt. In der mobilen App abgeschlossene Abonnements werden im jeweiligen Apple- oder Google-Konto verwaltet.",
     minimumTerm: "Ein Abrechnungszeitraum",
     paymentProvider: "Stripe im Web; Apple beziehungsweise Google in der mobilen App"
   };

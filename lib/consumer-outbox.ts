@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { getDb, query } from "@/lib/db";
 import { isMailConfigured, sendMail } from "@/lib/mail";
+import { canonicalMailbox } from "@/lib/single-mailbox";
 
 type OutboxJob = {
-  id:string; withdrawal_id:string|null; cancellation_id:string|null;
-  audience:"customer"|"operator"; recipient:string; subject:string; message_text:string;
+  id:string; withdrawal_id:string|null; cancellation_id:string|null; checkout_intent_id:string|null;
+  audience:"customer"|"operator"|"completion"|"contract"; recipient:string; subject:string; message_text:string;
   attempts:number; lease_token:string;
 };
 
@@ -18,7 +19,7 @@ async function claim(ids?:string[],limit=10){
       WHERE sent_at IS NULL AND next_attempt_at<=NOW()
       AND (lease_until IS NULL OR lease_until<=NOW())
       AND ($1::uuid[] IS NULL OR id=ANY($1::uuid[]))
-      ORDER BY (audience='customer') DESC, created_at
+      ORDER BY (audience<>'operator') DESC, created_at
       LIMIT $2 FOR UPDATE SKIP LOCKED
     )
     UPDATE consumer_notice_outbox o SET lease_until=NOW()+INTERVAL '5 minutes',
@@ -28,7 +29,9 @@ async function claim(ids?:string[],limit=10){
 
 async function deliver(job:OutboxJob){
   try{
-    await sendMail({to:job.recipient,subject:job.subject,text:job.message_text,messageId:`<consumer-notice-${job.id}@reklaio.de>`});
+    const recipient=canonicalMailbox(job.recipient);
+    if(!recipient)throw new Error("invalid_recipient");
+    await sendMail({to:recipient,subject:job.subject,text:job.message_text,messageId:`<consumer-notice-${job.id}@reklaio.de>`});
   }catch{
     // Do not store provider responses, which may contain personal data.
     const delay=Math.min(3600,15*Math.pow(2,Math.min(job.attempts-1,8)));
@@ -42,6 +45,15 @@ async function deliver(job:OutboxJob){
     if(updated.rowCount && job.audience==="customer"){
       if(job.withdrawal_id) await client.query("UPDATE withdrawal_requests SET confirmed_at=COALESCE(confirmed_at,NOW()) WHERE id=$1",[job.withdrawal_id]);
       if(job.cancellation_id) await client.query("UPDATE cancellation_requests SET confirmed_at=COALESCE(confirmed_at,NOW()) WHERE id=$1",[job.cancellation_id]);
+    }
+    if(updated.rowCount && job.audience==="completion" && job.cancellation_id) await client.query("UPDATE cancellation_requests SET completion_confirmed_at=COALESCE(completion_confirmed_at,NOW()) WHERE id=$1",[job.cancellation_id]);
+    if(updated.rowCount && job.audience==="contract" && job.checkout_intent_id){
+      const intent=await client.query<{user_id:string;verified_stripe_subscription_id:string|null}>(`UPDATE billing_checkout_intents SET confirmation_sent_at=COALESCE(confirmation_sent_at,NOW())
+        WHERE id=$1 AND contract_snapshot IS NOT NULL AND status='completed' AND payment_verified_at IS NOT NULL AND immediate_start_requested_at IS NOT NULL AND completion_expiry_acknowledged_at IS NOT NULL
+        RETURNING user_id,verified_stripe_subscription_id`,[job.checkout_intent_id]);
+      const record=intent.rows[0];
+      if(record?.verified_stripe_subscription_id)await client.query(`UPDATE app_users SET plan_code='pro',subscription_status='active',updated_at=NOW()
+        WHERE id=$1 AND stripe_subscription_id=$2 AND subscription_status='pending_confirmation'`,[record.user_id,record.verified_stripe_subscription_id]);
     }
     await client.query("COMMIT");
     return Boolean(updated.rowCount);

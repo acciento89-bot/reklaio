@@ -100,7 +100,7 @@ try {
  const adminPage=await fetch(origin+"/admin",{headers:{cookie:adminHeaders.cookie,"accept-language":"de-DE"}});
  assert.equal(adminPage.status,200);
  assert.match(await adminPage.text(),/Verbraucherkündigungen/);
- const resolved=await fetch(origin+"/api/admin/cancellations/"+cancelId+"/resolve",{method:"POST",headers:adminHeaders,body:new URLSearchParams({identityVerified:"on",resolutionNote:"Synthetische Prüfung, keine externe Aktion",effectiveEndDate:"2027-01-01"}),redirect:"manual"});
+ const resolved=await fetch(origin+"/api/admin/cancellations/"+cancelId+"/resolve",{method:"POST",headers:adminHeaders,body:new URLSearchParams({identityVerified:"on",resolutionNote:"Synthetische Prüfung, keine externe Aktion",effectiveEndDate:"2027-01-01",verifiedRecipient:invalidEmail,verifiedContractReference:"Verified synthetic test contract"}),redirect:"manual"});
  assert.equal(resolved.status,303);
  assert.ok((await db.query("SELECT processed_at FROM cancellation_requests WHERE id=$1",[cancelId])).rows[0].processed_at);
  assert.equal((await db.query("SELECT effective_end_date::text AS end FROM cancellation_requests WHERE id=$1",[cancelId])).rows[0].end,"2027-01-01");

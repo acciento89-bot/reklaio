@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+const policy=await import("../lib/consumer-checkout-policy.ts").catch(()=>null);
+test("new web checkout must default closed and validate exact monthly gross provider price",()=>{
+ assert.ok(policy,"Consumer checkout policy is not implemented");
+ const config={enabled:"true",phone:"+49 0000 000000",smtpReady:true,legalVersion:"v2",reviewedLegalVersion:"v2",providerReview:"price_synthetic:999:eur:month:1:v2",priceId:"price_synthetic",grossMinor:"999",mode:"test",stripeReady:true,verifiedPriceLabel:"9,99 € pro Monat",businessEmail:"operator@example.invalid"};
+ assert.equal(policy.checkoutGate({...config,enabled:""}).enabled,false);
+ assert.equal(policy.checkoutGate({...config,phone:""}).enabled,false);
+ assert.equal(policy.checkoutGate({...config,smtpReady:false}).enabled,false);
+ assert.equal(policy.checkoutGate({...config,reviewedLegalVersion:"v1"}).enabled,false);
+ assert.equal(policy.checkoutGate({...config,providerReview:""}).enabled,false);
+ assert.equal(policy.checkoutGate({...config,verifiedPriceLabel:"99,99 € pro Jahr"}).enabled,false);
+ const gate=policy.checkoutGate(config);assert.equal(gate.enabled,true);
+ const price={id:"price_synthetic",active:true,type:"recurring",currency:"eur",unit_amount:999,livemode:false,tax_behavior:"inclusive",billing_scheme:"per_unit",recurring:{interval:"month",interval_count:1,usage_type:"licensed"},product:{active:true}};
+ assert.equal(policy.providerPriceMatches(price,gate.offer),true);
+ assert.equal(policy.providerPriceMatches({...price,recurring:{interval:"year",interval_count:1}},gate.offer),false);
+ assert.equal(policy.providerPriceMatches({...price,tax_behavior:"exclusive"},gate.offer),false);
+ assert.equal(policy.providerPriceMatches({...price,recurring:{...price.recurring,usage_type:"metered"}},gate.offer),false);
+ assert.equal(policy.providerPriceMatches({...price,unit_amount:1999},gate.offer),false);
+ assert.equal(policy.providerPriceMatches({...price,livemode:true},gate.offer),false);
+});
+test("immutable displayed text and explicit consent produce exact durable snapshot",()=>{
+ assert.ok(policy);
+ const offer={priceId:"price_synthetic",grossMinor:999,currency:"eur",interval:"month",intervalCount:1,mode:"test"};
+ const input={offer,locale:"de",legalVersion:"v2",privacyVersion:"v2",withdrawalVersion:"v2",documentText:"EXACT terms, price and withdrawal copy",consentTexts:["terms","privacy","withdrawal","start","expiry"],acceptedAt:"2026-12-25T10:00:00.000Z",customerEmail:"synthetic@example.invalid",consents:{terms:true,privacy:true,withdrawal:true,immediateStart:true,completionExpiry:true}};
+ assert.throws(()=>policy.contractSnapshot({...input,consents:{...input.consents,immediateStart:false}}));
+ const snap=policy.contractSnapshot(input);assert.ok(snap.hash);assert.equal(policy.verifyContractSnapshot(snap.data,snap.hash),true);
+ assert.equal(policy.verifyContractSnapshot({...snap.data,documentText:"changed"} ,snap.hash),false);
+ const receipt=policy.contractConfirmation(snap.data,{reference:"ref123",completedAt:"2026-12-25T10:01:00.000Z"});
+ assert.match(receipt,/EXACT terms, price and withdrawal copy/);assert.match(receipt,/2026-12-25T10:00:00.000Z/);assert.match(receipt,/start/);
+});
+test("provider checkout completion must match stored intent, consent snapshot, full gross price and mode",()=>{
+ const data={offer:{priceId:"price_synthetic",grossMinor:999,currency:"eur",interval:"month",intervalCount:1,mode:"test"},locale:"de",legalVersion:"v2",privacyVersion:"v2",withdrawalVersion:"v2",documentText:"EXACT",consentTexts:["terms","privacy","withdrawal","start","expiry"],acceptedAt:"2026-12-25T10:00:00.000Z",customerEmail:"synthetic@example.invalid",consents:{terms:true,privacy:true,withdrawal:true,immediateStart:true,completionExpiry:true}};
+ const snap=policy.contractSnapshot(data);
+ const intent={id:"intent",user_id:"user",stripe_session_id:"cs_synthetic",stripe_price_id:"price_synthetic",contract_snapshot:snap.data,contract_snapshot_hash:snap.hash,terms_accepted_at:"2026-12-25T10:00:00.000Z",privacy_acknowledged_at:"2026-12-25T10:00:00.000Z",withdrawal_acknowledged_at:"2026-12-25T10:00:00.000Z",immediate_start_requested_at:"2026-12-25T10:00:00.000Z",completion_expiry_acknowledged_at:"2026-12-25T10:00:00.000Z",terms_version:"v2",privacy_version:"v2",withdrawal_version:"v2"};
+ const event={id:"cs_synthetic",client_reference_id:"user",metadata:{user_id:"user",checkout_intent_id:"intent",contract_snapshot_hash:snap.hash},payment_status:"paid",status:"complete",mode:"subscription",customer:"cus_synthetic",subscription:"sub_synthetic",currency:"eur",amount_total:999};
+ assert.equal(policy.checkoutCompletionMatches(intent,event,false),true);
+ assert.equal(policy.checkoutCompletionMatches(intent,{...event,amount_total:1000},false),false);
+ assert.equal(policy.checkoutCompletionMatches({...intent,immediate_start_requested_at:null},event,false),false);
+ assert.equal(policy.checkoutCompletionMatches(intent,event,true),false);
+ assert.equal(policy.checkoutCompletionMatches(intent,{...event,payment_status:"no_payment_required"},false),false);
+ assert.equal(policy.checkoutCompletionMatches(intent,{...event,metadata:{...event.metadata,user_id:"another"}},false),false);
+});

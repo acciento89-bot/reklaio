@@ -12,7 +12,7 @@ const sink=new SMTPServer({
  secure:true, key:fs.readFileSync(path.join(dir,'local-smtp.key')),cert:fs.readFileSync(path.join(dir,'local-smtp.crt')),authOptional:true,
  onRcptTo(address,_session,callback){
   if(!address.address.endsWith('@example.invalid')) return callback(new Error('synthetic recipients only'));
-  if(address.address==='operator@example.invalid' && fs.existsSync(path.join(dir,'reject-operator')) && fs.readFileSync(path.join(dir,'reject-operator'),'utf8')==='yes') {
+  if((address.address==='operator@example.invalid' && fs.existsSync(path.join(dir,'reject-operator')) && fs.readFileSync(path.join(dir,'reject-operator'),'utf8')==='yes') || (fs.existsSync(path.join(dir,'reject-address')) && fs.readFileSync(path.join(dir,'reject-address'),'utf8').trim()===address.address)) {
    const err=new Error('Synthetic operator rejection');err.responseCode=451;return callback(err);
   }
   callback();

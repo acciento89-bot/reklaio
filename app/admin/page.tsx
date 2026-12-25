@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
+import { consumerCheckoutConfig } from "@/lib/consumer-contract";
 import { defaultAiLimit } from "@/lib/ai-quota";
 import { formatDateTime } from "@/lib/cases";
 import { query } from "@/lib/db";
 import { getSystemHealthChecks } from "@/lib/system-health";
 
 type AdminPageProps = {
-  searchParams: Promise<{ q?: string; notice?: string; error?: string }>;
+  searchParams: Promise<{ q?: string; notice?: string; error?: string; withdrawalPage?:string; cancellationPage?:string }>;
 };
 
 type UserRow = {
@@ -60,7 +61,7 @@ type WithdrawalRow = {
 type CancellationRow = {
   id:string;name:string;email:string;identification:string;contract_reference:string;
   termination_type:"ordinary"|"extraordinary";reason:string|null;requested_end_date:string|null;
-  effective_end_date:string|null;submitted_at:string;confirmed_at:string|null;processed_at:string|null;
+  effective_end_date:string|null;submitted_at:string;confirmed_at:string|null;processed_at:string|null;completion_confirmed_at:string|null;
   resolution_note:string|null;operator_sent:boolean|null;customer_attempts:number;
 };
 function NoticeDelivery({confirmed,operatorSent,attempts}:{confirmed:string|null;operatorSent:boolean|null;attempts:number}){
@@ -69,7 +70,7 @@ function NoticeDelivery({confirmed,operatorSent,attempts}:{confirmed:string|null
 function NoticeResolution({id,kind}:{id:string;kind:"withdrawals"|"cancellations"}){
  return <form className="consumer-admin-resolution" action={`/api/admin/${kind}/${id}/resolve`} method="post">
   <label><input type="checkbox" name="identityVerified" required/> Identität, Vertrag und Berechtigung geprüft; manuelle Bearbeitung erfolgt.</label>
-  {kind==="cancellations"&&<label>Festgestelltes Vertragsende (nur wenn bestimmbar)<input name="effectiveEndDate" type="date"/></label>}
+  {kind==="cancellations"&&<><label>Geprüfte Vertragsreferenz (aus verifizierter Betreiberzuordnung)<input name="verifiedContractReference" required minLength={3} maxLength={240}/></label><label>Verifizierte E-Mail für Abschlussbestätigung<input type="email" name="verifiedRecipient" required maxLength={254}/></label><label>Verifiziertes tatsächliches Vertragsende (Vorgang sonst offen lassen)<input name="effectiveEndDate" type="date" required/></label></>}
   <label>Bearbeitung / Ergebnis und ggf. weitere Mitteilung dokumentieren<textarea name="resolutionNote" required minLength={3} maxLength={500} rows={3}/></label>
   <button type="submit">Bearbeitung dokumentieren</button>
  </form>
@@ -86,6 +87,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   const admin = await requireAdmin();
   const params = await searchParams;
   const search = params.q?.trim() ?? "";
+  const pageNumber=(input?:string)=>Math.max(1,Math.min(10000,Number.parseInt(input??"1",10)||1));
+  const withdrawalPage=pageNumber(params.withdrawalPage);const cancellationPage=pageNumber(params.cancellationPage);
+  const pageSize=25;
+  const pageLink=(key:string,value:number)=>{const query=new URLSearchParams({withdrawalPage:String(withdrawalPage),cancellationPage:String(cancellationPage),q:search});query.set(key,String(value));return "/admin?"+query.toString()};
 
   const [
     statsResult,
@@ -106,6 +111,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       open_withdrawal_count: number;
       open_cancellation_count: number;
       pending_consumer_mail_count: number;
+      withdrawal_total:number; cancellation_total:number; overdue_mail_count:number; overdue_cases_count:number; withdrawal_review_count:number;
       ai_document_month: number;
       ai_letter_month: number;
       ai_failed_month: number;
@@ -119,6 +125,11 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
          (SELECT COUNT(*)::int FROM withdrawal_requests WHERE processed_at IS NULL) AS open_withdrawal_count,
          (SELECT COUNT(*)::int FROM cancellation_requests WHERE processed_at IS NULL) AS open_cancellation_count,
          (SELECT COUNT(*)::int FROM consumer_notice_outbox WHERE sent_at IS NULL) AS pending_consumer_mail_count,
+         (SELECT COUNT(*)::int FROM withdrawal_requests) AS withdrawal_total,
+         (SELECT COUNT(*)::int FROM cancellation_requests) AS cancellation_total,
+         (SELECT COUNT(*)::int FROM consumer_notice_outbox WHERE sent_at IS NULL AND audience<>'operator' AND created_at<NOW()-INTERVAL '5 minutes') AS overdue_mail_count,
+         ((SELECT COUNT(*) FROM withdrawal_requests WHERE processed_at IS NULL AND submitted_at<NOW()-INTERVAL '24 hours')+(SELECT COUNT(*) FROM cancellation_requests WHERE processed_at IS NULL AND submitted_at<NOW()-INTERVAL '24 hours'))::int AS overdue_cases_count,
+         (SELECT COUNT(*)::int FROM withdrawal_requests WHERE processed_at IS NULL AND submitted_at<NOW()-INTERVAL '14 days') AS withdrawal_review_count,
          (SELECT COUNT(*)::int FROM ai_usage_events WHERE operation = 'document_analysis' AND status = 'completed' AND created_at >= date_trunc('month', NOW())) AS ai_document_month,
          (SELECT COUNT(*)::int FROM ai_usage_events WHERE operation = 'letter_draft' AND status = 'completed' AND created_at >= date_trunc('month', NOW())) AS ai_letter_month,
          (SELECT COUNT(*)::int FROM ai_usage_events WHERE status = 'failed' AND created_at >= date_trunc('month', NOW())) AS ai_failed_month`
@@ -161,21 +172,22 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           (SELECT sent_at IS NOT NULL FROM consumer_notice_outbox WHERE withdrawal_id=w.id AND audience='operator') AS operator_sent,
           COALESCE((SELECT attempts FROM consumer_notice_outbox WHERE withdrawal_id=w.id AND audience='customer'),0) AS customer_attempts
        FROM withdrawal_requests w
-       ORDER BY (w.processed_at IS NULL) DESC, w.submitted_at DESC
-       LIMIT 50`
+       ORDER BY (w.processed_at IS NULL) DESC,CASE WHEN w.processed_at IS NULL THEN w.submitted_at END ASC,w.processed_at DESC,w.id
+       LIMIT $1 OFFSET $2`,[pageSize,(withdrawalPage-1)*pageSize]
     ),
     query<CancellationRow>(
-      `SELECT c.id,c.name,c.email,c.identification,c.contract_reference,c.termination_type,c.reason,c.requested_end_date::text,c.effective_end_date::text,c.submitted_at,c.confirmed_at,c.processed_at,c.resolution_note,
+      `SELECT c.id,c.name,c.email,c.identification,c.contract_reference,c.termination_type,c.reason,c.requested_end_date::text,c.effective_end_date::text,c.submitted_at,c.confirmed_at,c.processed_at,c.resolution_note,c.completion_confirmed_at,
           (SELECT sent_at IS NOT NULL FROM consumer_notice_outbox WHERE cancellation_id=c.id AND audience='operator') AS operator_sent,
           COALESCE((SELECT attempts FROM consumer_notice_outbox WHERE cancellation_id=c.id AND audience='customer'),0) AS customer_attempts
        FROM cancellation_requests c
-       ORDER BY (c.processed_at IS NULL) DESC,c.submitted_at DESC
-       LIMIT 50`
+       ORDER BY (c.processed_at IS NULL) DESC,CASE WHEN c.processed_at IS NULL THEN c.submitted_at END ASC,c.processed_at DESC,c.id
+       LIMIT $1 OFFSET $2`,[pageSize,(cancellationPage-1)*pageSize]
     ),
     getSystemHealthChecks()
   ]);
 
   const stats = statsResult.rows[0];
+  const checkoutGate=consumerCheckoutConfig();
   const defaultDocumentLimit = defaultAiLimit("document_analysis");
   const defaultLetterLimit = defaultAiLimit("letter_draft");
 
@@ -196,6 +208,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       {params.notice ? <div className="notice-card admin-message" role="status"><strong>{params.notice}</strong></div> : null}
       {params.error ? <div className="form-error admin-message" role="alert">{params.error}</div> : null}
 
+      <section className="admin-panel"><h2>Freigabe neuer Web-Bestellungen</h2><p>{checkoutGate.enabled?"Konfigurationsprüfung bestanden; Anbieterpreis wird bei jeder Bestellung zusätzlich verifiziert.":"Gesperrt bis Betreiber-, Rechts-, SMTP- und Anbieterprüfung vollständig sind."}</p>{checkoutGate.reasons.length?<p>Offene Freigaben: {checkoutGate.reasons.join(", ")}</p>:null}{checkoutGate.reviewDigest?<p>Zu prüfender Vertragsdokument-Digest: <code>{checkoutGate.reviewDigest}</code></p>:null}</section>
       <section className="admin-stats">
         <article><span>Nutzer</span><strong>{stats?.user_count ?? 0}</strong><small>{stats?.pro_count ?? 0} Pro</small></article>
         <article><span>Fallakten</span><strong>{stats?.case_count ?? 0}</strong><small>{stats?.suspended_count ?? 0} gesperrte Konten</small></article>
@@ -292,15 +305,15 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
         <article className="admin-panel">
           <div className="admin-panel-header"><div><span className="eyebrow">Verbraucherrecht</span><h2>Widerrufe</h2></div><Link className="text-link" href="/widerruf">Formular</Link></div>
-          <p>Offene E-Mail-Zustellungen (Widerruf + Kündigung): {stats?.pending_consumer_mail_count ?? 0}. Zustellversuche erfolgen automatisch.</p>
+          <p>Älteste offene Vorgänge zuerst. Offene E-Mail-Zustellungen (Verträge, Widerruf, Kündigung): {stats?.pending_consumer_mail_count ?? 0}. Zustellversuche erfolgen automatisch. <strong>{stats?.overdue_mail_count??0} Kundenbestätigungen älter als 5 Minuten; {stats?.overdue_cases_count??0} offene Erklärungen älter als 24 Stunden; {stats?.withdrawal_review_count??0} offene Widerrufe an/über der 14-Tage-Prüfmarke (Warnschwellen, tatsächliche rechtliche Frist einzeln prüfen).</strong></p>
           <div className="admin-compact-list consumer-admin-notices">
             {withdrawalResult.rows.length ? withdrawalResult.rows.map((item) => (
               <article key={item.id}>
                 <div><strong>{item.name}</strong><span>{item.email} · {item.contract_reference || "ohne Referenz"}</span><small>Identifikation: {item.identification||"Altvorgang"}</small><small>{formatDateTime(item.submitted_at)} · {item.id}</small><p>{item.declaration}</p><NoticeDelivery confirmed={item.confirmed_at} operatorSent={item.operator_sent} attempts={item.customer_attempts}/></div>
                 {item.processed_at ? <span>Bearbeitet: {formatDateTime(item.processed_at)} · {item.resolution_note||"Altvorgang"}</span> : <NoticeResolution id={item.id} kind="withdrawals"/>}
               </article>
-            )) : <p className="muted-copy">Keine Widerrufe vorhanden.</p>}
-          </div>
+            )) : <p className="muted-copy">Keine Widerrufe auf dieser Seite.</p>}
+          </div><nav aria-label="Widerrufsseiten">{withdrawalPage>1?<Link href={pageLink("withdrawalPage",withdrawalPage-1)}>← Zurück</Link>:null} Seite {withdrawalPage} {withdrawalPage*pageSize<(stats?.withdrawal_total??0)?<Link href={pageLink("withdrawalPage",withdrawalPage+1)}>Weiter →</Link>:null}</nav>
         </article>
       </section>
 
@@ -312,10 +325,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
             {cancellationResult.rows.length ? cancellationResult.rows.map(item=>(
               <article key={item.id}>
                 <div><strong>{item.name}</strong><span>{item.email} · {item.contract_reference}</span><small>Identifikation: {item.identification}</small><small>{formatDateTime(item.submitted_at)} · {item.id}</small><p>{item.termination_type==="ordinary"?"Ordentlich":"Außerordentlich"} · Wunsch: {item.requested_end_date||"frühestmöglich"}{item.reason?" · Grund: "+item.reason:""}</p><NoticeDelivery confirmed={item.confirmed_at} operatorSent={item.operator_sent} attempts={item.customer_attempts}/></div>
-                {item.processed_at?<span>Bearbeitet: {formatDateTime(item.processed_at)} · Ende: {item.effective_end_date||"nicht bestimmt"} · {item.resolution_note}</span>:<NoticeResolution id={item.id} kind="cancellations"/>}
+                {item.processed_at?<span>Bearbeitet: {formatDateTime(item.processed_at)} · Ende: {item.effective_end_date||"Altvorgang – separat prüfen"} · {item.resolution_note} · Abschlussmail: {item.completion_confirmed_at?"versandt":"offen/Altvorgang"}</span>:<NoticeResolution id={item.id} kind="cancellations"/>}
               </article>
-            )):<p className="muted-copy">Keine Kündigungen vorhanden.</p>}
-          </div>
+            )):<p className="muted-copy">Keine Kündigungen auf dieser Seite.</p>}
+          </div><nav aria-label="Kündigungsseiten">{cancellationPage>1?<Link href={pageLink("cancellationPage",cancellationPage-1)}>← Zurück</Link>:null} Seite {cancellationPage} {cancellationPage*pageSize<(stats?.cancellation_total??0)?<Link href={pageLink("cancellationPage",cancellationPage+1)}>Weiter →</Link>:null}</nav>
         </article>
       </section>
 

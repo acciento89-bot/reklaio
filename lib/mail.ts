@@ -52,6 +52,7 @@ function getTransporter() {
     secure: parseBoolean(process.env.SMTP_SECURE),
     auth: user && password ? { user, pass: password } : undefined,
     requireTLS: !parseBoolean(process.env.SMTP_SECURE),
+    tls: { rejectUnauthorized: true, minVersion: "TLSv1.2" },
     connectionTimeout: 15_000,
     greetingTimeout: 15_000,
     socketTimeout: 30_000

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
+import { consumerCheckoutConfig } from "@/lib/consumer-contract";
 import { getAiQuotaSummary } from "@/lib/ai-quota";
-import { getBillingAccount, getProPriceLabel, isStripeConfigured } from "@/lib/billing";
+import { getBillingAccount, getProPriceLabel } from "@/lib/billing";
 import { formatDateTime } from "@/lib/cases";
 import { getLocale, localizedPath, type Locale } from "@/lib/i18n";
 
@@ -18,7 +19,7 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
   const messages = await searchParams;
   const billing = user ? await getBillingAccount(user.id) : null;
   const quotas = user ? await getAiQuotaSummary(user) : null;
-  const stripeReady = isStripeConfigured();
+  const stripeReady = consumerCheckoutConfig().enabled;
   const isPro = billing?.planCode === "pro";
 
   return (

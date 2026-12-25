@@ -69,7 +69,9 @@ export async function handleConsumerNotice(request:Request,kind:NoticeKind){
     const secret=process.env.SESSION_SECRET;
     if(!secret)return errorResponse("service_unavailable",503);
     const addressKey=createHmac("sha256",secret).update("consumer-email:"+data.email).digest("hex");
+    const globalKey=createHmac("sha256",secret).update("consumer-global").digest("hex");
     const limits=[
+      {key:"consumer-global:"+globalKey,limit:1000,windowSeconds:600},
       {key:"consumer-ip:"+requestFingerprint(request,"consumer-rights"),limit:12,windowSeconds:600},
       {key:"consumer-email:"+addressKey,limit:8,windowSeconds:600}
     ];
@@ -102,8 +104,8 @@ export async function handleConsumerNotice(request:Request,kind:NoticeKind){
         const receipt=noticeReceipt(kind,data,record.id,record.submitted_at.toISOString());
         // Both notifications commit with the declaration; neither can prevent the other.
         const outbox=await client.query<{id:string;audience:string}>(`INSERT INTO consumer_notice_outbox(withdrawal_id,cancellation_id,audience,recipient,subject,message_text)
-          VALUES($1,$2,'customer',$3,$4,$5),($1,$2,'operator',$6,$7,$5)
-          RETURNING id,audience`,[kind==="withdrawal"?record.id:null,kind==="cancellation"?record.id:null,data.email,receipt.title,receipt.text,process.env.CONTACT_RECIPIENT?.trim()||legalOperator.email,`[Reklaio] ${kind==="withdrawal"?"Widerruf":"Kündigung"} ${record.id}`]);
+          VALUES($1,$2,'customer',$3,$4,$5),($1,$2,'operator',$6,$7,$8)
+          RETURNING id,audience`,[kind==="withdrawal"?record.id:null,kind==="cancellation"?record.id:null,data.email,receipt.title,receipt.text,process.env.CONTACT_RECIPIENT?.trim()||legalOperator.email,`[Reklaio] ${kind==="withdrawal"?"Widerruf":"Kündigung"} ${record.id}`,`Neuer Reklaio-Verbrauchervorgang. Referenz: ${record.id}\nBitte im geschützten Admin-Center prüfen.`]);
         row={...record,customer_id:outbox.rows.find(item=>item.audience==="customer")!.id,operator_id:outbox.rows.find(item=>item.audience==="operator")!.id};
       }
       await client.query("COMMIT");
