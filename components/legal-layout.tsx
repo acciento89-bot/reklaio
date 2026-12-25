@@ -35,7 +35,8 @@ export async function LegalLayout({
         <Link href={localizedPath("/impressum", locale)}>{en ? "Legal notice" : "Impressum"}</Link>
         <Link href={localizedPath("/datenschutz", locale)}>{en ? "Privacy" : "Datenschutz"}</Link>
         <Link href={localizedPath("/agb", locale)}>{en ? "Terms" : "AGB"}</Link>
-        <Link href={localizedPath("/widerruf", locale)}>{en ? "Withdrawal" : "Widerruf"}</Link>
+        <Link className="consumer-right-link" href={localizedPath("/widerruf", locale)}>{en ? "Withdraw from contract" : "Vertrag widerrufen"}</Link>
+        <Link className="consumer-right-link" href={localizedPath("/kuendigen", locale)}>{en ? "Cancel contracts here" : "Verträge hier kündigen"}</Link>
         <Link href={localizedPath("/hilfe", locale)}>{en ? "Help" : "Hilfe"}</Link>
       </footer>
     </main>

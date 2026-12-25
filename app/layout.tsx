@@ -26,7 +26,7 @@ import "./ratgeber.css";
 import "./marketing-home.css";
 import { MarketingNav } from "@/components/marketing-nav";
 import { GlobalAppNavigation } from "@/components/global-app-navigation";
-import { GlobalLegalLinks } from "@/components/global-legal-links";
+import { ConsumerRightsLinks, GlobalLegalLinks } from "@/components/global-legal-links";
 import { GoogleConsentManager } from "@/components/google-consent-manager";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -105,6 +105,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <GlobalAppNavigation locale={locale} />
         <LanguageSwitcher locale={locale} />
         <MarketingNav locale={locale} secondary />
+        <ConsumerRightsLinks locale={locale}/>
         {children}
         <GlobalLegalLinks locale={locale} />
       </body>

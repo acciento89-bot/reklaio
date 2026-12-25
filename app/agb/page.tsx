@@ -50,7 +50,7 @@ export default async function AgbPage() {
       </section>
 
       <section>
-        <h2>8. Laufzeit, Verlängerung und Kündigung</h2>
+        <h2>8. Laufzeit, Verlängerung und Kündigung</h2><p>Web-Verträge können auch über <a href="/kuendigen">Verträge hier kündigen</a> gekündigt werden. Zwingende gesetzliche Rechte bleiben unberührt.</p>
         <p>Das Pro-Abonnement läuft für den angezeigten Abrechnungszeitraum und verlängert sich automatisch, sofern es nicht vor dem nächsten Verlängerungszeitpunkt gekündigt wird.</p>
         <p>Web-Abonnements werden über das Stripe-Kundenportal verwaltet. In der iOS-App abgeschlossene Abonnements werden in den Apple-Abonnementeinstellungen und Android-Abonnements im Google-Play-Konto verwaltet. Eine Kontolöschung bei Reklaio beendet ein Store-Abonnement nicht automatisch; Nutzer werden vor der Löschung hierauf hingewiesen und erhalten einen direkten Verwaltungslink.</p>
       </section>
