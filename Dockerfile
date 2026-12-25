@@ -1,7 +1,7 @@
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app
-COPY package.json ./
-RUN npm install --omit=optional
+COPY package.json package-lock.json ./
+RUN npm ci --omit=optional
 
 FROM deps AS migrator
 WORKDIR /app
