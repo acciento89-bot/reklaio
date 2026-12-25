@@ -9,6 +9,16 @@ COPY db ./db
 COPY scripts ./scripts
 CMD ["node", "scripts/migrate.mjs"]
 
+# Explicit operator-only legacy adoption image: matching PostgreSQL 17 tools.
+FROM postgres:17-bookworm AS baseline
+WORKDIR /app
+COPY --from=deps /usr/local/bin/node /usr/local/bin/node
+COPY --from=deps /app/node_modules ./node_modules
+COPY db ./db
+COPY scripts ./scripts
+ENTRYPOINT ["node", "scripts/baseline-migration-ledger.mjs"]
+CMD ["--inspect"]
+
 FROM postgres:17-bookworm AS backup
 WORKDIR /opt/reklaio
 COPY scripts/backup-loop.sh ./backup-loop.sh
