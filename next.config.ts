@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   reactStrictMode: true,
+  rewrites: async () => ({ beforeFiles: [
+    { source: "/en", destination: "/" },
+    { source: "/en/:path*", destination: "/:path*" }
+  ], afterFiles: [], fallback: [] }),
   headers: async () => [
     {
       source: "/(.*)",
