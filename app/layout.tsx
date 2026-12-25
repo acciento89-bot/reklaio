@@ -23,6 +23,8 @@ import "./admin.css";
 import "./checkout.css";
 import "./consent.css";
 import "./ratgeber.css";
+import "./marketing-home.css";
+import { MarketingNav } from "@/components/marketing-nav";
 import { GlobalAppNavigation } from "@/components/global-app-navigation";
 import { GlobalLegalLinks } from "@/components/global-legal-links";
 import { GoogleConsentManager } from "@/components/google-consent-manager";
@@ -90,18 +92,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   themeColor: "#0b1538",
-  colorScheme: "dark"
+  colorScheme: "light dark"
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const locale = await getLocale();
   return (
     <html lang={locale}>
-      <body>
+      <body data-reklaio-theme="editorial">
         <ServiceWorkerRegistration />
         <GoogleConsentManager />
         <GlobalAppNavigation locale={locale} />
         <LanguageSwitcher locale={locale} />
+        <MarketingNav locale={locale} secondary />
         {children}
         <GlobalLegalLinks locale={locale} />
       </body>

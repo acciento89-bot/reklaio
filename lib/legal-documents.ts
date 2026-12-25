@@ -1,8 +1,8 @@
 import { legalAddressLines, legalOperator } from "@/lib/legal";
 
 export const AGB_VERSION = "2026-08-08-store-v1";
-export const PRIVACY_VERSION = "2026-08-08-store-v1";
-export const WITHDRAWAL_VERSION = "2026-08-05-v1";
+export const PRIVACY_VERSION = "2026-12-25-contact-v1";
+export const WITHDRAWAL_VERSION = "2026-12-25-contact-v1";
 
 export function getPaidContractSummary() {
   return {
@@ -18,11 +18,11 @@ export function getPaidContractSummary() {
 
 export function withdrawalInstructionText() {
   const address = legalAddressLines().join("\n");
-  return `WIDERRUFSBELEHRUNG\nStand: ${WITHDRAWAL_VERSION}\n\nWiderrufsrecht\nSie haben das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen. Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag des Vertragsabschlusses.\n\nUm Ihr Widerrufsrecht auszuüben, müssen Sie uns\n${address}\nE-Mail: ${legalOperator.email}\nKontaktformular: https://reklaio.de/widerruf\n\nmittels einer eindeutigen Erklärung über Ihren Entschluss, diesen Vertrag zu widerrufen, informieren. Sie können dafür das Muster-Widerrufsformular verwenden, das jedoch nicht vorgeschrieben ist.\n\nZur Wahrung der Widerrufsfrist reicht es aus, dass Sie die Mitteilung vor Ablauf der Widerrufsfrist absenden.\n\nFolgen des Widerrufs\nWenn Sie diesen Vertrag widerrufen, erstatten wir alle Zahlungen, die wir von Ihnen erhalten haben, unverzüglich und spätestens binnen vierzehn Tagen ab Eingang Ihres Widerrufs. Für die Rückzahlung verwenden wir grundsätzlich dasselbe Zahlungsmittel.\n\nHaben Sie ausdrücklich verlangt, dass die Dienstleistung während der Widerrufsfrist beginnen soll, kann für die bis zum Widerruf erbrachte Leistung ein angemessener anteiliger Betrag geschuldet sein, soweit die gesetzlichen Voraussetzungen vorliegen.\n`;
+  return `WIDERRUFSBELEHRUNG\nStand: ${WITHDRAWAL_VERSION}\n\nWiderrufsrecht\nSie haben das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen. Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag des Vertragsabschlusses.\n\nUm Ihr Widerrufsrecht auszuüben, müssen Sie uns\n${address}\nE-Mail: ${legalOperator.email}\nTelefon: ${legalOperator.phone}\nKontaktformular: https://reklaio.de/widerruf\n\nmittels einer eindeutigen Erklärung über Ihren Entschluss, diesen Vertrag zu widerrufen, informieren. Sie können dafür das Muster-Widerrufsformular verwenden, das jedoch nicht vorgeschrieben ist.\n\nZur Wahrung der Widerrufsfrist reicht es aus, dass Sie die Mitteilung vor Ablauf der Widerrufsfrist absenden.\n\nFolgen des Widerrufs\nWenn Sie diesen Vertrag widerrufen, erstatten wir alle Zahlungen, die wir von Ihnen erhalten haben, unverzüglich und spätestens binnen vierzehn Tagen ab Eingang Ihres Widerrufs. Für die Rückzahlung verwenden wir grundsätzlich dasselbe Zahlungsmittel.\n\nHaben Sie ausdrücklich verlangt, dass die Dienstleistung während der Widerrufsfrist beginnen soll, kann für die bis zum Widerruf erbrachte Leistung ein angemessener anteiliger Betrag geschuldet sein, soweit die gesetzlichen Voraussetzungen vorliegen.\n`;
 }
 
 export function withdrawalFormText() {
-  return `MUSTER-WIDERRUFSFORMULAR\n\nAn:\n${legalAddressLines().join("\n")}\nE-Mail: ${legalOperator.email}\n\nHiermit widerrufe(n) ich/wir den von mir/uns abgeschlossenen Vertrag über Reklaio Pro.\n\nBestellt am:\nName:\nAnschrift:\nE-Mail des Reklaio-Kontos:\nDatum:\nUnterschrift (nur bei Mitteilung auf Papier):\n`;
+  return `MUSTER-WIDERRUFSFORMULAR\n\nAn:\n${legalAddressLines().join("\n")}\nE-Mail: ${legalOperator.email}\nTelefon: ${legalOperator.phone}\n\nHiermit widerrufe(n) ich/wir den von mir/uns abgeschlossenen Vertrag über Reklaio Pro.\n\nBestellt am:\nName:\nAnschrift:\nE-Mail des Reklaio-Kontos:\nDatum:\nUnterschrift (nur bei Mitteilung auf Papier):\n`;
 }
 
 export function paidContractConfirmationText(input: {

@@ -1,4 +1,4 @@
-export const LEGAL_VERSION = "2026-08-31";
+export const LEGAL_VERSION = "2026-12-25-contact-v1";
 
 
 export const legalOperator = {
@@ -9,6 +9,8 @@ export const legalOperator = {
   postalCity: process.env.LEGAL_POSTAL_CITY?.trim() || "40595 Düsseldorf",
   country: process.env.LEGAL_COUNTRY?.trim() || "Deutschland",
   email: process.env.LEGAL_EMAIL?.trim() || "reklaio@kamilunavo.com",
+  phone: "+49 211 97533316",
+  phoneDial: "+4921197533316",
   vatId: process.env.LEGAL_VAT_ID?.trim() || "",
   registerName: process.env.LEGAL_REGISTER_NAME?.trim() || "",
   registerNumber: process.env.LEGAL_REGISTER_NUMBER?.trim() || "",
