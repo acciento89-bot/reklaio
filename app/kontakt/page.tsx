@@ -35,6 +35,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
           <h2>{en ? "Reach Reklaio" : "Reklaio erreichen"}</h2>
           <p>{en ? "Use the form or email us directly." : "Du kannst das Formular verwenden oder uns direkt eine E-Mail schreiben."}</p>
           <p><strong>Email</strong><br /><a href={`mailto:${legalOperator.email}`}>{legalOperator.email}</a></p>
+          <p><strong>{en ? "Telephone (AI assistant)" : "Telefon (KI-Assistent)"}</strong><br /><a href={`tel:${legalOperator.phoneDial}`}>{legalOperator.phone}</a></p>
           <p><strong>{en ? "Contact form" : "Kontaktformular"}</strong><br />{en ? "Send a direct electronic message from this page." : "Direkte elektronische Nachricht über diese Seite."}</p>
           <p><strong>{en ? "Reply" : "Antwort"}</strong><br />{en ? "We reply to the email address you provide." : "Die Rückmeldung erfolgt an deine angegebene E-Mail-Adresse."}</p>
         </aside>

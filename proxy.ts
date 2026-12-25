@@ -32,9 +32,9 @@ export function proxy(request: NextRequest) {
   requestHeaders.set("x-reklaio-locale", hasEnglishPrefix ? "en" : "de");
 
   if (hasEnglishPrefix) {
-    const rewriteUrl = request.nextUrl.clone();
-    rewriteUrl.pathname = pathname === "/en" ? "/" : pathname.slice(3);
-    const response = NextResponse.rewrite(rewriteUrl, { request: { headers: requestHeaders } });
+    // Route the English prefix through the config-level rewrite after proxy.
+    // Rewriting inside proxy re-enters locale detection on current Next versions.
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
     response.cookies.set(LOCALE_COOKIE, "en", COOKIE_OPTIONS);
     return response;
   }
