@@ -23,13 +23,19 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build Next.js application
         run: npm run build
 
       - name: Build migration image
         run: docker build --target migrator -t reklaio-migrator-ci .
+
+      - name: Build reviewed baseline operator image
+        run: docker build --target baseline -t reklaio-baseline-ci .
+
+      - name: Real isolated migration and upload regression
+        run: bash scripts/qa-migration-ledger.sh reklaio-baseline-ci
 
       - name: Build backup image
         run: docker build --target backup -t reklaio-backup-ci .

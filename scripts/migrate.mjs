@@ -1,38 +1,22 @@
-import fs from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
+import { discoverMigrations, runMigrations, MigrationError } from "./migration-ledger.mjs";
 
-const { Client } = pg;
-const databaseUrl = process.env.DATABASE_URL;
-
-if (!databaseUrl) {
+const databaseUrl=process.env.DATABASE_URL;
+if(!databaseUrl){
   console.error("DATABASE_URL is required");
   process.exit(1);
 }
-
-const dbDirectory = path.join(process.cwd(), "db");
-const migrationFiles = (await fs.readdir(dbDirectory))
-  .filter((file) => file.endsWith(".sql"))
-  .sort();
-
-const client = new Client({ connectionString: databaseUrl });
-
-try {
+const client=new pg.Client({connectionString:databaseUrl});
+try{
+  const files=await discoverMigrations(path.join(process.cwd(),"db"));
   await client.connect();
-  await client.query("BEGIN");
-
-  for (const file of migrationFiles) {
-    const sql = await fs.readFile(path.join(dbDirectory, file), "utf8");
-    await client.query(sql);
-    console.log(`Applied migration: ${file}`);
-  }
-
-  await client.query("COMMIT");
-  console.log("Reklaio database migrations completed.");
-} catch (error) {
-  await client.query("ROLLBACK").catch(() => undefined);
-  console.error("Migration failed:", error);
-  process.exitCode = 1;
-} finally {
-  await client.end();
+  const applied=await runMigrations(client,files);
+  for(const filename of applied)console.log("Applied migration:",filename);
+  console.log("Reklaio database migrations completed; pending applied:",applied.length);
+}catch(error){
+  console.error("Migration failed:",error instanceof MigrationError?error.code:"database operation failed");
+  process.exitCode=1;
+}finally{
+  await client.end().catch(()=>undefined);
 }

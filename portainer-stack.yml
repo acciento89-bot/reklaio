@@ -38,7 +38,7 @@ services:
     restart: "no"
     user: "0:0"
     network_mode: none
-    command: ["sh", "-c", "mkdir -p /uploads && chown -R 1001:1001 /uploads && chmod -R u+rwX,go-rwx /uploads"]
+    command: ["sh", "-c", "mkdir -p /uploads && chown 1001:1001 /uploads && chmod 700 /uploads"]
     volumes:
       - reklaio_uploads:/uploads
 
