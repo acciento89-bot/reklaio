@@ -92,3 +92,44 @@
   .legal-hero { padding-top: 50px; }
   .legal-content { width: min(100% - 24px, 900px); }
 }
+
+/* Consumer declarations, independent of login and available with both locales. */
+.global-legal-links .consumer-right-link,
+.legal-footer .consumer-right-link {
+  font-weight: 750;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  padding: .45rem .65rem;
+  border: 1px solid currentColor;
+  border-radius: .5rem;
+}
+.consumer-panel, .consumer-receipt { padding: clamp(18px,4vw,36px) !important; border: 1px solid var(--line) !important; border-radius: 20px; margin-bottom: 20px; background: var(--panel, var(--bg)); }
+.consumer-form { display: grid; gap: 18px; }
+.consumer-type { min-width: 0; border: 1px solid var(--line); padding: 14px; border-radius: 12px; }
+.consumer-type legend { font-weight: 700; }
+.consumer-type label { display: flex; padding: 8px; align-items: center; gap: 10px; }
+.consumer-declaration { font-weight: 700; }
+.consumer-review { display: grid; gap: 12px; }
+.consumer-review div { display: grid; grid-template-columns: minmax(100px,1fr) 2fr; gap: 14px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.consumer-review dt { font-weight: 700; }
+.consumer-review dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.consumer-receipt-text { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); padding: 18px; border: 1px solid var(--line); border-radius: 12px; }
+.consumer-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0; }
+.consumer-alternative { margin-top: 20px !important; }
+@media (max-width: 540px) {
+  .consumer-review div { grid-template-columns: 1fr; gap: 3px; }
+  .consumer-actions .button { width: 100%; }
+}
+@media print {
+  body:has(.consumer-receipt) > * { visibility: hidden; }
+  body:has(.consumer-receipt) .consumer-receipt, body:has(.consumer-receipt) .consumer-receipt * { visibility: visible; }
+  body:has(.consumer-receipt) .consumer-receipt { position: absolute; inset: 0 auto auto 0; width: 100%; background: white; color: black; border: 0 !important; }
+  body:has(.consumer-receipt) .consumer-receipt-text { color: black; background: white; border: 0; padding: 0; }
+  body:has(.consumer-receipt) .consumer-actions { display: none; }
+}
+body[data-reklaio-theme="editorial"] .global-legal-links .consumer-right-link { color: #fff; }
+.consumer-rights-nav { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 15px; padding:7px 12px; background:#14213a; color:#fff; font-size:.86rem; }
+.consumer-rights-nav a { display:inline-flex; align-items:center; min-height:40px; padding:4px 10px; text-decoration:underline; text-underline-offset:3px; border:1px solid #9bb0d0; border-radius:7px; color:#fff; font-weight:700; }
+.consumer-rights-nav a:hover { background:#294791; }
+@media print { .consumer-rights-nav { display:none !important; } }
