@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getBillingAccount, getProBillingIntervalLabel, getProPriceLabel, hasManagedSubscription, isStripeConfigured } from "@/lib/billing";
+import { legalOperator, legalAddressLines } from "@/lib/legal";
 import { AGB_VERSION, PRIVACY_VERSION, WITHDRAWAL_VERSION, getPaidContractSummary } from "@/lib/legal-documents";
 
 type CheckoutPageProps={searchParams:Promise<{error?:string}>};
@@ -22,6 +23,8 @@ export default async function ProCheckoutPage({searchParams}:CheckoutPageProps){
     <span className="eyebrow">Deine Bestellung</span><h2>Reklaio Pro</h2>
     <dl><div><dt>Leistung</dt><dd>Alle Free-Funktionen plus KI-Dokumentanalyse und individuelle KI-Schreiben innerhalb der angezeigten Kontingente.</dd></div><div><dt>Gesamtpreis</dt><dd><strong>{getProPriceLabel()}</strong></dd></div><div><dt>Abrechnung</dt><dd>{getProBillingIntervalLabel()}</dd></div><div><dt>Mindestlaufzeit</dt><dd>{summary.minimumTerm}</dd></div><div><dt>Verlängerung</dt><dd>Automatisch um einen weiteren Abrechnungszeitraum.</dd></div><div><dt>Kündigung</dt><dd>{summary.cancellation}</dd></div><div><dt>Zahlungsanbieter</dt><dd>Stripe; verfügbare Zahlungsmittel werden dort vor Abschluss angezeigt.</dd></div></dl>
     <p className="checkout-tax-note">{summary.taxNotice}</p>
+    <h3>Anbieter und Kontakt</h3><div className="legal-address">{legalAddressLines().map(line=><span key={line}>{line}</span>)}<span>E-Mail: {legalOperator.email}</span>{legalOperator.businessPhone?<span>Geschäftliche Telefonnummer: {legalOperator.businessPhone}</span>:null}</div>
+    <p><Link className="text-link" href="/kuendigen">Verträge hier kündigen</Link> · <Link className="text-link" href="/widerruf">Vertrag widerrufen</Link></p>
    </section>
    <section className="checkout-card checkout-consent-card">
     <span className="eyebrow">Bestätigung</span><h2>Vertragliche Angaben</h2>

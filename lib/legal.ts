@@ -1,4 +1,7 @@
-export const LEGAL_VERSION = "2026-08-31";
+export const LEGAL_VERSION = "2026-12-25";
+
+// Intentionally empty until the operator supplies a verified business number.
+const businessPhone=(process.env.LEGAL_BUSINESS_PHONE??"").trim();
 
 
 export const legalOperator = {
@@ -9,6 +12,7 @@ export const legalOperator = {
   postalCity: process.env.LEGAL_POSTAL_CITY?.trim() || "40595 Düsseldorf",
   country: process.env.LEGAL_COUNTRY?.trim() || "Deutschland",
   email: process.env.LEGAL_EMAIL?.trim() || "reklaio@kamilunavo.com",
+  businessPhone: /^\+?[0-9][0-9 ()/.-]{5,29}$/.test(businessPhone) ? businessPhone : "",
   vatId: process.env.LEGAL_VAT_ID?.trim() || "",
   registerName: process.env.LEGAL_REGISTER_NAME?.trim() || "",
   registerNumber: process.env.LEGAL_REGISTER_NUMBER?.trim() || "",
