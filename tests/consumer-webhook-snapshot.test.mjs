@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { randomUUID,randomBytes,createHmac,createHash } from "node:crypto";
+import { writeFile,readFile } from "node:fs/promises";
+import { Client } from "pg";
+import { contractSnapshot } from "../lib/consumer-checkout-policy.ts";
+const origin=process.env.REKLAIO_TEST_ORIGIN;
+const databaseUrl=process.env.REKLAIO_SCRATCH_DATABASE_URL;
+const sink=process.env.REKLAIO_TEST_SMTP_DIR;
+const webhookSecret=process.env.REKLAIO_TEST_WEBHOOK_SECRET;
+const cron=process.env.REKLAIO_TEST_CRON_SECRET;
+assert.equal(origin,"http://127.0.0.1:3120");
+assert.match(databaseUrl??"",/^postgresql:\/\/[^@]+@127\.0\.0\.1:55432\/reklaio_consumer_scratch$/);
+assert.equal(sink,"/tmp/reklaio-consumer-rights-qa-20261225");
+assert.equal(webhookSecret,"synthetic-local-webhook-secret-only-not-production");
+const db=new Client({connectionString:databaseUrl});await db.connect();
+const suffix=randomUUID().slice(0,8),email="checkout-"+suffix+"@example.invalid";
+const sessionId="cs_synthetic_"+suffix,subId="sub_synthetic_"+suffix,customerId="cus_synthetic_"+suffix,priceId="price_synthetic_"+suffix;
+let intentId,userId;
+async function event(type,object,id=randomUUID()){
+ const stamp=Math.floor(Date.now()/1000);
+ const payload=JSON.stringify({id,type,livemode:false,created:stamp,data:{object}});
+ const signature=createHmac("sha256",webhookSecret).update(stamp+"."+payload).digest("hex");
+ return fetch(origin+"/api/billing/webhook",{method:"POST",headers:{"stripe-signature":`t=${stamp},v1=${signature}`,"content-type":"application/json"},body:payload});
+}
+const account=async()=>(await db.query("SELECT plan_code,subscription_status,stripe_subscription_id FROM app_users WHERE id=$1",[userId])).rows[0];
+try{
+ const user=(await db.query("INSERT INTO app_users(email,display_name,email_verified_at) VALUES($1,'Synthetic Web Checkout',NOW()) RETURNING id",[email])).rows[0];userId=user.id;
+ const token=randomBytes(32).toString("base64url");
+ await db.query("INSERT INTO auth_sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '1 hour')",[userId,createHash("sha256").update(token).digest("hex")]);
+ const headers={cookie:"reklaio_session="+token,origin,"accept-language":"en-GB"};
+ const checkout=await fetch(origin+"/en/preise/checkout",{headers});
+ assert.equal(checkout.status,200);assert.match(await checkout.text(),/New web orders are not currently enabled/);
+ const blocked=await fetch(origin+"/api/billing/checkout",{method:"POST",headers,body:new URLSearchParams({immediateStart:"on"}),redirect:"manual"});
+ assert.equal(blocked.status,303);assert.match(decodeURIComponent(blocked.headers.get("location")),/not.currently.enabled/);
+ assert.equal((await db.query("SELECT COUNT(*)::int AS n FROM billing_checkout_intents WHERE user_id=$1",[userId])).rows[0].n,0);
+ const acceptedAt=new Date().toISOString();
+ const snapshot=contractSnapshot({offer:{priceId,grossMinor:999,currency:"eur",interval:"month",intervalCount:1,mode:"test"},locale:"en",legalVersion:"synthetic-v2",privacyVersion:"synthetic-v2",withdrawalVersion:"synthetic-v2",documentText:"EXACT SYNTHETIC CONTRACT SNAPSHOT: Total EUR 9.99/month; immutable term text.",consentTexts:["Terms accepted","Privacy acknowledged","Withdrawal information acknowledged","Immediate service expressly requested","Completion expiry acknowledged"],acceptedAt,customerEmail:email,consents:{terms:true,privacy:true,withdrawal:true,immediateStart:true,completionExpiry:true}});
+ const inserted=await db.query(`INSERT INTO billing_checkout_intents(user_id,stripe_session_id,stripe_price_id,displayed_price,terms_version,privacy_version,withdrawal_version,terms_accepted_at,privacy_acknowledged_at,withdrawal_acknowledged_at,immediate_start_requested_at,completion_expiry_acknowledged_at,status,contract_snapshot,contract_snapshot_hash)
+ VALUES($1,$2,$3,'EUR 9.99/month','synthetic-v2','synthetic-v2','synthetic-v2',$4,$4,$4,$4,$4,'redirected',$5::jsonb,$6) RETURNING id`,[userId,sessionId,priceId,acceptedAt,JSON.stringify(snapshot.data),snapshot.hash]);
+ intentId=inserted.rows[0].id;
+ const metadata={user_id:userId,checkout_intent_id:intentId,contract_snapshot_hash:snapshot.hash};
+ assert.equal((await event("customer.subscription.created",{id:subId,customer:customerId,status:"active",metadata})).status,200);
+ assert.equal((await account()).plan_code,"free","subscription event cannot bypass verified checkout");
+ const session={id:sessionId,client_reference_id:userId,metadata,payment_status:"paid",status:"complete",mode:"subscription",customer:customerId,subscription:subId,currency:"eur",amount_total:999};
+ assert.equal((await event("checkout.session.completed",{...session,amount_total:1000})).status,200);
+ assert.equal((await account()).plan_code,"free","incorrect payment total must not grant access");
+ await writeFile(sink+"/reject-address",email);
+ const eventId=randomUUID();
+ assert.equal((await event("checkout.session.completed",session,eventId)).status,200);
+ let record=await account();
+ assert.equal(record.plan_code,"free");assert.equal(record.subscription_status,"pending_confirmation","paid contract stays gated until confirmation send");
+ const outbox=(await db.query("SELECT id,message_text,sent_at,recipient FROM consumer_notice_outbox WHERE checkout_intent_id=$1",[intentId])).rows[0];
+ assert.match(outbox.message_text,/EXACT SYNTHETIC CONTRACT SNAPSHOT/);assert.match(outbox.message_text,/Immediate service expressly requested/);assert.equal(outbox.recipient,email);assert.equal(outbox.sent_at,null);
+ assert.equal((await event("invoice.paid",{id:"in_synthetic",customer:customerId,subscription:subId})).status,200);
+ assert.equal((await account()).plan_code,"free","invoice event cannot bypass contract receipt");
+ await writeFile(sink+"/reject-address","");
+ await db.query("UPDATE consumer_notice_outbox SET next_attempt_at=NOW() WHERE checkout_intent_id=$1",[intentId]);
+ assert.equal((await fetch(origin+"/api/internal/consumer-notices",{method:"POST",headers:{authorization:"Bearer "+cron}})).status,200);
+ record=await account();assert.equal(record.plan_code,"pro");assert.equal(record.subscription_status,"active");
+ assert.ok((await db.query("SELECT confirmation_sent_at FROM billing_checkout_intents WHERE id=$1",[intentId])).rows[0].confirmation_sent_at);
+ const message=(await readFile(sink+"/messages.jsonl","utf8")).split("\n").filter(Boolean).map(JSON.parse).find(x=>x.to.includes(email));
+ assert.ok(message);
+ assert.equal((await event("checkout.session.completed",session,eventId)).status,200);
+ assert.equal((await db.query("SELECT COUNT(*)::int AS n FROM consumer_notice_outbox WHERE checkout_intent_id=$1",[intentId])).rows[0].n,1);
+ assert.equal((await event("customer.subscription.deleted",{id:subId,customer:customerId,metadata})).status,200);
+ assert.equal((await account()).plan_code,"free");
+ assert.equal((await event("checkout.session.completed",session)).status,200);
+ assert.equal((await account()).plan_code,"free","late duplicate completion must not regrant cancelled access");
+ // The completed contract snapshot is statutory evidence, not mutable profile data.
+ await db.query("DELETE FROM app_users WHERE id=$1",[userId]);
+ const retained=(await db.query("SELECT user_id,contract_snapshot_hash,confirmation_sent_at FROM billing_checkout_intents WHERE id=$1",[intentId])).rows[0];
+ assert.ok(retained,"New contract evidence must survive deletion of a closed synthetic account");
+ assert.equal(retained.user_id,null);assert.equal(retained.contract_snapshot_hash,snapshot.hash);assert.ok(retained.confirmation_sent_at);
+ console.log("PASS: default-closed checkout, synthetic verified webhook, exact durable snapshot, payment binding, customer-mail failure gate and retry activation, no duplicate grant");
+}finally{await writeFile(sink+"/reject-address","");await db.end()}

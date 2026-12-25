@@ -12,6 +12,7 @@ type MailMessage = {
   text: string;
   html?: string;
   replyTo?: string;
+  messageId?: string;
   attachments?: MailAttachment[];
 };
 
@@ -51,6 +52,7 @@ function getTransporter() {
     secure: parseBoolean(process.env.SMTP_SECURE),
     auth: user && password ? { user, pass: password } : undefined,
     requireTLS: !parseBoolean(process.env.SMTP_SECURE),
+    tls: { rejectUnauthorized: true, minVersion: "TLSv1.2" },
     connectionTimeout: 15_000,
     greetingTimeout: 15_000,
     socketTimeout: 30_000
@@ -66,6 +68,7 @@ export async function sendMail(message: MailMessage) {
     from: process.env.MAIL_FROM,
     to: message.to,
     replyTo: message.replyTo,
+    messageId: message.messageId,
     subject: message.subject.replace(/[\r\n]+/g, " ").slice(0, 240),
     text: message.text,
     html: message.html,

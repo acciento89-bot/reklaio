@@ -20,7 +20,8 @@ const activeSubscriptionStates = [
   "past_due",
   "unpaid",
   "paused",
-  "incomplete"
+  "incomplete",
+  "pending_confirmation"
 ];
 
 export async function POST(request: Request) {
@@ -83,7 +84,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const documentResult = await client.query<{ storage_key: string }>(
+    const pendingCheckout=await client.query("SELECT 1 FROM billing_checkout_intents WHERE user_id=$1 AND contract_snapshot IS NOT NULL AND status IN ('created','redirected') LIMIT 1",[user.id]);
+    if(pendingCheckout.rowCount){await client.query("ROLLBACK");return NextResponse.json({error:"Eine neue Web-Bestellung ist noch offen. Bitte lass sie vor der Kontolöschung sicher abgleichen."},{status:409});}
+        const documentResult = await client.query<{ storage_key: string }>(
       `SELECT d.storage_key
        FROM case_documents d
        JOIN cases c ON c.id = d.case_id

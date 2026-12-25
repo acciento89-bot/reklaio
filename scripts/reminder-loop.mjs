@@ -31,5 +31,21 @@ async function run() {
   }
 }
 
+const consumerNoticeUrl=process.env.CONSUMER_NOTICE_URL??new URL("/api/internal/consumer-notices",reminderUrl).toString();
+let consumerRunning=false;
+async function runConsumerNotices(){
+  if(consumerRunning)return;
+  consumerRunning=true;
+  try{
+    const response=await fetch(consumerNoticeUrl,{method:"POST",headers:{authorization:`Bearer ${secret}`},signal:AbortSignal.timeout(120_000)});
+    if(!response.ok)throw new Error(`Consumer-notice endpoint returned ${response.status}`);
+    console.log(new Date().toISOString(),"Consumer-notice outbox run completed",await response.text());
+  }catch(error){
+    console.error(new Date().toISOString(),"Consumer notice outbox run failed",error);
+  }finally{consumerRunning=false}
+}
+void runConsumerNotices();
+setInterval(runConsumerNotices,60_000);
+
 await run();
 setInterval(run, intervalMs);

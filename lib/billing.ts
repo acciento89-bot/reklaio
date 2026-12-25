@@ -72,7 +72,7 @@ export async function hasProAccess(userId: string) {
 export function hasManagedSubscription(billing: BillingAccount) {
   return Boolean(
     billing.stripeSubscriptionId &&
-    ["active", "trialing", "past_due", "unpaid", "paused", "incomplete"].includes(billing.subscriptionStatus ?? "")
+    ["active", "trialing", "past_due", "unpaid", "paused", "incomplete", "pending_confirmation"].includes(billing.subscriptionStatus ?? "")
   );
 }
 
