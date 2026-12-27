@@ -24,7 +24,7 @@ function GuideJsonLd({ guide }: SeoGuidePageProps) {
       mainEntityOfPage: canonicalUrl,
       inLanguage: "de-DE",
       datePublished: isNewGuide ? "2026-09-03" : "2026-08-07",
-      dateModified: "2026-09-03",
+      dateModified: guide.updatedAt ?? "2026-09-03",
       author: {
         "@type": "Organization",
         name: "Kamilunavo",
@@ -155,6 +155,14 @@ export function SeoGuidePage({ guide }: SeoGuidePageProps) {
               </ol>
             </section>
 
+            {guide.practicalExample && (
+              <section className="guide-section">
+                <span className="guide-kicker">Praxisbeispiel</span>
+                <h2>{guide.practicalExample.title}</h2>
+                <p>{guide.practicalExample.text}</p>
+              </section>
+            )}
+
             <section className="guide-section guide-checklist-section">
               <span className="guide-kicker">Unterlagen</span>
               <h2>Diese Angaben solltest du bereithalten</h2>
@@ -196,7 +204,7 @@ export function SeoGuidePage({ guide }: SeoGuidePageProps) {
                 ))}
               </ul>
               <p className="guide-source-note">
-                Stand: <time dateTime="2026-09-03">3. September 2026</time>. Die Inhalte dienen der allgemeinen Information und ersetzen keine individuelle Rechtsberatung.
+                Stand: <time dateTime={guide.updatedAt ?? "2026-09-03"}>{guide.updatedAt ? new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(guide.updatedAt)) : "3. September 2026"}</time>. Die Inhalte dienen der allgemeinen Information und ersetzen keine individuelle Rechtsberatung.
               </p>
             </section>
           </div>

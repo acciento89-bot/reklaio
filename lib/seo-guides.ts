@@ -13,6 +13,8 @@ export type SeoGuide = {
   metaTitle: string;
   metaDescription: string;
   eyebrow: string;
+  updatedAt?: string;
+  practicalExample?: { title: string; text: string };
   lead: string;
   overview: string;
   keyPoints: string[];
@@ -378,15 +380,20 @@ export const seoGuides: SeoGuide[] = [
   },
   {
     slug: "retoure-rueckzahlung-fehlt",
-    title: "Retoure zurückgeschickt, aber Rückzahlung fehlt",
-    metaTitle: "Retoure: Rückzahlung fehlt – was jetzt?",
+    title: "Retoure zurückgeschickt: Keine Rückzahlung und keine Antwort?",
+    metaTitle: "Retoure: Keine Rückzahlung, keine Antwort? Muster",
     metaDescription:
-      "Die Retoure wurde zugestellt, aber dein Geld fehlt? So dokumentierst du Widerruf, Rücksendung und Zahlung und formulierst eine sachliche Nachfrage.",
+      "Retoure zugestellt, aber keine Rückzahlung und keine Antwort? Prüfe Belege und Zahlung, schreibe dem Händler und nutze die kostenlose Textvorlage.",
     eyebrow: "Erstattung nach Retoure",
+    updatedAt: "2026-12-27",
+    practicalExample: {
+      title: "Fiktives Beispiel: Retoure über 49,90 Euro",
+      text: "Dieses Beispiel ist erfunden: Du widerrufst eine Online-Bestellung am 3. Januar, sendest die Ware am 5. Januar zurück und laut Sendungsverfolgung geht sie am 8. Januar beim Händler ein. Am 20. Januar fehlen noch die Erstattung von 49,90 Euro und eine Antwort auf deine Nachfrage. Du sicherst die Widerrufserklärung, den Einlieferungsbeleg und den Zustellstatus, prüfst die ursprüngliche Zahlung und schreibst dem Händler mit Bestellnummer, Betrag und einem konkreten gewünschten Antwortdatum. Die Daten sind nur ein Beispiel, keine pauschale gesetzliche Frist."
+    },
     lead:
-      "Fehlt die Rückzahlung nach einer Retoure, sind Widerruf, Einlieferungsbeleg, Zustellung und die ursprüngliche Zahlung die wichtigsten Nachweise.",
+      "Du hast die Ware zurückgeschickt, aber weder Geld noch eine Antwort erhalten? Schreibe dem Händler noch einmal schriftlich: Nenne Bestellnummer, Rücksendedatum, Sendungsnummer und den offenen Betrag. Prüfe vorher deine Zahlungsart und sichere die Nachweise. Weiter unten findest du eine kostenlose Textvorlage, die du direkt an deinen Fall anpassen kannst.",
     overview:
-      "Nach einem wirksamen Widerruf sind empfangene Leistungen grundsätzlich spätestens nach 14 Tagen zurückzugewähren. Bei Waren darf der Händler die Rückzahlung jedoch zurückhalten, bis die Ware eingegangen ist oder du die Absendung nachgewiesen hast. Für die Rückzahlung ist grundsätzlich dasselbe Zahlungsmittel zu verwenden.",
+      "Bei einem wirksamen gesetzlichen Widerruf eines Onlinekaufs sind empfangene Leistungen grundsätzlich spätestens nach 14 Tagen zurückzugewähren. Bei einem Verbrauchsgüterkauf kann der Händler die Rückzahlung zurückhalten, bis die Ware eingegangen ist oder du die Absendung nachgewiesen hast, außer er hat die Abholung angeboten. Grundsätzlich gilt das ursprüngliche Zahlungsmittel. Bei einer freiwilligen Rückgabe können andere vereinbarte Bedingungen gelten; prüfe daher zuerst, ob du widerrufen oder ein freiwilliges Rückgaberecht genutzt hast.",
     keyPoints: ["Widerruf und Datum eindeutig belegen", "Einlieferungs- und Zustellnachweis sichern", "Zahlungsweg und Betrag kontrollieren", "Händler mit vollständigen Daten anschreiben"],
     steps: [
       { title: "Widerruf zuordnen", text: "Notiere, wann und auf welchem Weg du den Widerruf erklärt hast. Sichere Bestätigung, Bestellnummer und die verwendete E-Mail-Adresse." },
@@ -396,8 +403,8 @@ export const seoGuides: SeoGuide[] = [
       { title: "Antworten dokumentieren", text: "Speichere Eingangsbestätigungen und Begründungen. Halte fest, ob der Händler den Wareneingang, eine unvollständige Retoure oder eine bereits veranlasste Zahlung behauptet." }
     ],
     checklist: ["Bestellnummer", "Widerrufserklärung", "Retourenlabel", "Einlieferungsbeleg", "Sendungsnummer und Zustellung", "Kaufpreis und Zahlungsart", "Erwarteter Erstattungsbetrag", "Bisheriger Schriftverkehr"],
-    templateTitle: "Nachfrage zur ausstehenden Erstattung",
-    templateIntro: "Füge Kopien der Nachweise bei und bewahre die Originale auf.",
+    templateTitle: "Kostenlose Textvorlage: Rückzahlung anfragen",
+    templateIntro: "Du kannst die Vorlage direkt kopieren. Passe sie an deinen tatsächlichen Rückgabegrund an: Erwähne einen Widerruf nur, wenn du ihn wirklich erklärt hast. Füge Kopien der Nachweise bei und bewahre die Originale auf.",
     template: [
       "Betreff: Ausstehende Rückzahlung zu Bestellung [Bestellnummer]",
       "Den Vertrag habe ich am [Datum] widerrufen und die Ware am [Datum] unter der Sendungsnummer [Nummer] zurückgesandt. Laut Versandnachweis wurde die Retoure am [Datum] zugestellt.",
@@ -405,7 +412,8 @@ export const seoGuides: SeoGuide[] = [
       "Bitte prüfen Sie den Vorgang und veranlassen Sie die Rückzahlung bis zum [Datum]. Die Versandnachweise sind beigefügt."
     ],
     faq: [
-      { question: "Ab wann laufen die 14 Tage?", answer: "Die Frist knüpft grundsätzlich an den Widerruf an. Bei Waren darf der Händler die Erstattung aber zurückhalten, bis er die Ware erhalten hat oder du ihre Absendung nachweist." },
+      { question: "Was tun, wenn der Händler auf die Retoure nicht antwortet?", answer: "Prüfe zunächst den Zustellstatus und das ursprünglich verwendete Zahlungsmittel. Sende dem Händler dann eine schriftliche Nachfrage mit Bestellnummer, Rücksendenachweis, offenem Betrag und einem nachvollziehbaren Antwortdatum. Bewahre auch diese Nachricht auf." },
+      { question: "Ab wann laufen die 14 Tage?", answer: "Bei einem wirksamen gesetzlichen Widerruf knüpft die Frist grundsätzlich an den Widerruf an. Bei einem Verbrauchsgüterkauf darf der Händler die Erstattung zurückhalten, bis er die Ware erhalten hat oder du ihre Absendung nachweist, sofern er keine Abholung angeboten hat. Bei freiwilligen Rückgaben können andere Bedingungen gelten." },
       { question: "Darf der Händler nur einen Gutschein erstatten?", answer: "Grundsätzlich ist dasselbe Zahlungsmittel zu verwenden. Etwas anderes kann ausdrücklich vereinbart werden, sofern dir dadurch keine Kosten entstehen." },
       { question: "Was tun, wenn die Retoure angeblich unvollständig war?", answer: "Bitte um eine konkrete Aufstellung und sichere deine Nachweise zu Inhalt, Gewicht, Verpackung und Versand. Antworte nur mit Tatsachen, die du belegen kannst." }
     ],

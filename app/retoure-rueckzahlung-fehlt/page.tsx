@@ -8,7 +8,8 @@ export const metadata: Metadata = {
   title: guide.metaTitle,
   description: guide.metaDescription,
   alternates: { canonical: `/${guide.slug}` },
-  openGraph: { url: `/${guide.slug}`, title: guide.metaTitle, description: guide.metaDescription }
+  openGraph: { url: `/${guide.slug}`, title: guide.metaTitle, description: guide.metaDescription, locale: "de_DE", type: "article" },
+  twitter: { card: "summary_large_image", title: guide.metaTitle, description: guide.metaDescription, images: ["/reklaio-banner.svg"] }
 };
 
 export default function MissingReturnRefundGuidePage() {
