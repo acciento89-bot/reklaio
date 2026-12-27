@@ -6,7 +6,7 @@ const BASE_URL = "https://reklaio.de";
 export default function sitemap(): MetadataRoute.Sitemap {
   const guidePages: MetadataRoute.Sitemap = seoGuides.map((guide) => ({
     url: `${BASE_URL}/${guide.slug}`,
-    lastModified: new Date("2026-09-03"),
+    lastModified: new Date(guide.updatedAt ?? "2026-09-03"),
     changeFrequency: "monthly",
     priority: 0.9
   }));
